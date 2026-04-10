@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <header class="header">
+        <h1>Dashboard de Tareas</h1>
+    </header>
+    <main class="container">
+
+        <section class="task-form">
+            <input id="taskInput" type="text" placeholder="Nueva tarea">
+            <button id="addTaskBtn">Agregar</button>
+        </section>
+
+        <!-- El Contador de tareas-->
+         <section class="task-stats">
+            <p>Total: <span id="totalTasks"> 0 </span></p>
+            <p>Completadas: <span id="completedTasks"> 0 </span> </p>
+            <p>Pendientes: <span id="pendingTasks"> 0 </span></p>
+            <p>Progreso: <span id="progress">0%</span> </p>
+         </section>
+
+         <section class="task-sort">
+            <button id="sortAZ">Ordenar de A -> Z</button>
+            <button id="sortZA">Ordenar de Z -> A</button>
+         </section>
+
+        <section id="taskList" class="task-list">
+            <!--<div class="task-item">
+                <div class="task-left">
+                    <input type="checkbox">
+                    <span>Estudiar Javascript</span>
+                </div>
+                <button class="delete-btn">Eliminar</button>
+            </div>-->
+            <button id="completeAll">Completar todas</button>
+        </section>
+
+    </main>
+    <!-- Conexión con el archivo JavaScript -->
+    <script src="js/script.js"></script>
+
+</body>
+</html>
