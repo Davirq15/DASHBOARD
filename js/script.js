@@ -1,209 +1,168 @@
-/* ===============================
-   1. SELECCIONAR ELEMENTOS DEL DOM
-   =============================== */
+// script.js - maneja tareas
 
-const input = document.getElementById("taskInput");
-const button = document.getElementById("addTaskBtn");
-const taskList = document.getElementById("taskList");
+const TASKS_KEY = 'tasks_v1';
 
-const totalTasks = document.getElementById("totalTasks");
-const completedTasks = document.getElementById("completedTasks");
-const pendingTasks = document.getElementById("pendingTasks");
-const progressTasks = document.getElementById("progress");
+const taskInput = document.getElementById('taskInput');
+const addTaskBtn = document.getElementById('addTaskBtn');
+const taskList = document.getElementById('taskList');
 
-const sortAZ = document.getElementById("sortAZ");
-const sortZA = document.getElementById("sortZA");
+const totalEl = document.getElementById('totalTasks');
+const completedEl = document.getElementById('completedTasks');
+const pendingEl = document.getElementById('pendingTasks');
+const completedPercentEl = document.getElementById('progress');
 
-// BOTON COMPLETAR TODAS
-const completeAll = document.getElementById("completeAll");
+const sortA = document.getElementById('sortAZ');
+const sortZ = document.getElementById('sortZA');
+const completeAllBtn = document.getElementById('completeAll');
+const deleteAllBtn = document.getElementById('deleteAllBtn');
 
+let tasks = loadTasks();
 
-/* ===============================
-   ORDENAR TAREAS
-   =============================== */
+function loadTasks() {
+	try {
+		const raw = localStorage.getItem(TASKS_KEY);
+		return raw ? JSON.parse(raw) : [];
+	} catch (e) {
+		console.error('Error cargando tareas', e);
+		return [];
+	}
+}
 
-sortAZ.addEventListener("click", function() {
+function saveTasks() {
+	localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
+}
 
-   const tasks = Array.from(document.querySelectorAll(".task-item"));
+function renderTasks() {
+	if (!taskList) return;
 
-   tasks.sort(function(a,b) {
-      const textA = a.querySelector("span").textContent.toLowerCase();
-      const textB = b.querySelector("span").textContent.toLowerCase();
-      return textA.localeCompare(textB);
-   });
+	taskList.innerHTML = '';
 
-   taskList.innerHTML = "";
+	if (tasks.length === 0) {
+		taskList.innerHTML = '<p>No hay tareas</p>';
+		updateStats();
+		return;
+	}
 
-   tasks.forEach(function(task) {
-      taskList.appendChild(task);
-   });
+	tasks.forEach(task => {
+		const item = document.createElement('div');
+		item.className = 'task-item';
 
-});
+		const cb = document.createElement('input');
+		cb.type = 'checkbox';
+		cb.checked = task.completed;
 
-sortZA.addEventListener("click", function() {
+		cb.addEventListener('change', () => {
+			task.completed = cb.checked;
+			saveTasks();
+			renderTasks();
+		});
 
-   const tasks = Array.from(document.querySelectorAll(".task-item"));
+		const text = document.createElement('span');
+		text.textContent = task.text;
 
-   tasks.sort(function(a,b) {
-      const textA = a.querySelector("span").textContent.toLowerCase();
-      const textB = b.querySelector("span").textContent.toLowerCase();
-      return textB.localeCompare(textA);
-   });
+		const del = document.createElement('button');
+		del.textContent = 'Eliminar';
 
-   taskList.innerHTML = "";
+		del.addEventListener('click', () => {
+			tasks = tasks.filter(t => t.id !== task.id);
+			saveTasks();
+			renderTasks();
+		});
 
-   tasks.forEach(function(task){
-      taskList.appendChild(task);
-   });
+		item.appendChild(cb);
+		item.appendChild(text);
+		item.appendChild(del);
 
-});
+		taskList.appendChild(item);
+	});
 
-
-/* ===============================
-   EVENTOS
-   =============================== */
-
-button.addEventListener("click", function() {
-    createTask();
-});
-
-input.addEventListener("keypress", function(tecla) {
-   if(tecla.key === "Enter") {
-      createTask();
-   }
-});
-
-
-/* ===============================
-   ACTUALIZAR ESTADISTICAS
-   =============================== */
+	updateStats();
+}
 
 function updateStats() {
+	const total = tasks.length;
+	const completed = tasks.filter(t => t.completed).length;
+	const pending = total - completed;
 
-   const tasks = document.querySelectorAll(".task-item");
-   const completed = document.querySelectorAll(".task-item.completed");
+	if (totalEl) totalEl.textContent = total;
+	if (completedEl) completedEl.textContent = completed;
+	if (pendingEl) pendingEl.textContent = pending;
 
-   const total = tasks.length;
-   const done = completed.length;
-
-   totalTasks.textContent = total;
-   completedTasks.textContent = done;
-   pendingTasks.textContent = total - done;
-
-   let porcentaje = 0;
-
-   if(total > 0) {
-      const resultado = (done / total) * 100
-      porcentaje = Math.round(resultado);
-   }
-
-   progressTasks.textContent = porcentaje + "%";
+	const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+	if (completedPercentEl) completedPercentEl.textContent = pct + '%';
 }
 
+function addTask() {
+	const text = taskInput.value.trim();
+	if (!text) return;
 
-/* ===============================
-   CREAR TAREA
-   =============================== */
+	if (text.length < 5) {
+		alert('La tarea debe tener al menos 5 caracteres.');
+		return;
+	}
 
-function createTask() {
+	const existe = tasks.some(t => t.text.toLowerCase() === text.toLowerCase());
+	if (existe) {
+		alert('Esa tarea ya existe');
+		return;
+	}
 
-    // TRIM elimina espacios al inicio y final
-    const taskText = input.value.trim();
+	const task = {
+		id: Date.now().toString(),
+		text,
+		completed: false
+	};
 
-    // VALIDAR MINIMO 5 CARACTERES
-    if(taskText.length < 5){
-      alert("La tarea debe tener mínimo 5 caracteres");
-      return;
-    }
+	tasks.push(task);
+	saveTasks();
+	renderTasks();
 
-    const taskItem = document.createElement("div");
-    taskItem.classList.add("task-item");
-
-    const taskLeft = document.createElement("div");
-    taskLeft.classList.add("task-left");
-
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-
-    const span = document.createElement("span");
-    span.textContent = taskText;
-
-    /* ===== FECHA DE CREACION ===== */
-
-    const fecha = document.createElement("small");
-    const ahora = new Date();
-    fecha.textContent = ahora.toLocaleString();
-
-
-    const deleteButton = document.createElement("button");
-    deleteButton.textContent = "Eliminar";
-    deleteButton.classList.add("delete-btn");
-
-
-    /* ===== CONFIRMACION ELIMINAR ===== */
-
-    deleteButton.addEventListener("click", function() {
-
-      const confirmar = confirm("¿Seguro que deseas eliminar la tarea?");
-
-      if(confirmar){
-         taskItem.remove();
-         updateStats();
-      }
-
-    });
-
-
-    /* ===== COMPLETAR TAREA ===== */
-
-    checkbox.addEventListener("change", function() {
-
-      taskItem.classList.toggle("completed");
-
-      if(checkbox.checked){
-         taskList.appendChild(taskItem);
-      }else{
-         taskList.prepend(taskItem);
-      }
-
-      updateStats();
-    });
-
-
-    /* ===== ESTRUCTURA ===== */
-
-    taskLeft.appendChild(checkbox);
-    taskLeft.appendChild(span);
-
-    taskItem.appendChild(taskLeft);
-    taskItem.appendChild(fecha);
-    taskItem.appendChild(deleteButton);
-
-    taskList.appendChild(taskItem);
-
-    input.value = "";
-
-    updateStats();
+	taskInput.value = '';
 }
 
+if (addTaskBtn) {
+	addTaskBtn.addEventListener('click', addTask);
+}
 
-/* ===============================
-   COMPLETAR TODAS LAS TAREAS
-   =============================== */
+if (taskInput) {
+	taskInput.addEventListener('keydown', (e) => {
+		if (e.key === 'Enter') {
+			addTask();
+		}
+	});
+}
 
-completeAll.addEventListener("click", function(){
+if (sortA) {
+	sortA.addEventListener('click', () => {
+		tasks.sort((a, b) => a.text.localeCompare(b.text));
+		saveTasks();
+		renderTasks();
+	});
+}
 
-   const tasks = document.querySelectorAll(".task-item");
+if (sortZ) {
+	sortZ.addEventListener('click', () => {
+		tasks.sort((a, b) => b.text.localeCompare(a.text));
+		saveTasks();
+		renderTasks();
+	});
+}
 
-   tasks.forEach(function(task){
+if (completeAllBtn) {
+	completeAllBtn.addEventListener('click', () => {
+		tasks.forEach(t => t.completed = true);
+		saveTasks();
+		renderTasks();
+	});
+}
 
-      const checkbox = task.querySelector("input[type='checkbox']");
+if (deleteAllBtn) {
+	deleteAllBtn.addEventListener('click', () => {
+		if (!confirm('¿Borrar todas las tareas?')) return;
+		tasks = [];
+		saveTasks();
+		renderTasks();
+	});
+}
 
-      checkbox.checked = true;
-      task.classList.add("completed");
-
-   });
-
-   updateStats();
-
-});
+renderTasks();
